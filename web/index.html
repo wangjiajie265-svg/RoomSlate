@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; worker-src blob:; base-uri 'none'; form-action 'none'"
+    />
+    <title>RoomSlate · 断录对齐</title>
+    <style>
+      /* design.css */
+    </style>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <div class="brand">
+          <svg viewBox="0 0 44 44" width="41">
+            <rect x="3" y="16" width="38" height="25" rx="4" fill="#121f28" />
+            <path d="M3 12L39 4" stroke="#121f28" stroke-width="8" />
+            <path d="M8 7l6 6M20 4l6 6M32 2l6 6" stroke="#faca43" stroke-width="4" />
+            <path d="M10 29h5l4-6 6 12 4-6h6" fill="none" stroke="#faca43" stroke-width="2.5" /></svg
+          >RoomSlate
+        </div>
+        <span class="tag">断录对齐</span>
+        <div class="space"></div>
+        <button id="guide">使用说明</button><button id="demo">载入示例</button
+        ><button id="report">导出时间映射 ↓</button>
+      </nav>
+    </header>
+    <main>
+      <div class="title">
+        <div>
+          <small>DUAL SYSTEM SOUND</small>
+          <h1>让断过的录音重新对上时间</h1>
+        </div>
+        <span id="state" role="status"></span>
+      </div>
+      <div class="layout">
+        <section id="mix">
+          <div class="row">
+            <h2>录音时间线</h2>
+            <span class="space"></span>
+            <div class="toggle">
+              <button id="before">原始</button><button id="after" class="on">已对齐</button>
+            </div>
+          </div>
+          <div id="timeline">
+            <svg id="waves" aria-label="两条录音的波形与没有可靠匹配的区间"></svg>
+            <div id="cursor"></div>
+          </div>
+          <div class="row transport">
+            <button class="accent" aria-label="播放或暂停" id="play">▶</button
+            ><button id="stop" aria-label="回到开头">■</button><span id="time">00:00.00</span
+            ><span id="duration"></span><span class="space"></span>
+            <select id="listen" aria-label="监听模式">
+              <option value="stereo">左 A · 右 B</option>
+              <option value="a">只听 A</option>
+              <option value="b">只听 B</option>
+              <option value="mix">混合试听</option>
+            </select>
+          </div>
+          <div class="row sub">
+            <h2>对齐证据</h2>
+            <div class="space"></div>
+            <i class="used"></i>采纳<i class="ignored"></i>未采纳
+          </div>
+          <div id="evidence"></div>
+          <div class="row" id="caption"></div>
+        </section>
+        <aside>
+          <section id="inputs">
+            <div class="row">
+              <h2>替换录音</h2>
+              <div class="space"></div>
+              <span>本地处理</span>
+            </div>
+            <button class="source" id="a">
+              <b>A</b><span>连续参考轨<strong id="aFile"></strong></span><i>↗</i>
+            </button>
+            <button class="source" id="b">
+              <b>B</b><span>可能有中断的录音<strong id="bFile"></strong></span><i>↗</i>
+            </button>
+            <input id="file" type="file" accept="audio/*,.wav,.m4a,.flac,.mp3,.ogg" hidden />
+            <div class="tune">
+              <label
+                >搜索偏移<select id="radius">
+                  <option value="2">±2 秒</option>
+                  <option value="5" selected>±5 秒</option>
+                  <option value="10">±10 秒</option>
+                  <option value="15">±15 秒</option>
+                </select></label
+              >
+              <label
+                >相关门槛<select id="threshold">
+                  <option value=".27">标准 · 0.27</option>
+                  <option value=".42">严格 · 0.42</option>
+                  <option value=".20">宽松 · 0.20</option>
+                </select></label
+              >
+            </div>
+            <button id="analyze" class="ink">分析两条录音</button>
+          </section>
+          <section>
+            <h2>导出审听轨</h2>
+            <div class="row files">
+              <button id="split">双轨 WAV</button><button id="single">仅对齐 B</button>
+            </div>
+            <p id="message">
+              24 kHz · 16 位 PCM。双轨文件左声道为 A，右声道为对齐后的 B。未确定的区间保留静音。
+            </p>
+          </section>
+        </aside>
+      </div>
+      <section class="lower">
+        <div class="row">
+          <h2>分段时间映射</h2>
+          <span class="space"></span><span id="coverage"></span>
+        </div>
+        <div id="results"></div>
+        <p>
+          偏移为同一声音在 A 中的时间减去在 B 中的时间。漂移单位 ppm
+          表示每百万秒的时间差变化量。点击任意分段可从它的开头试听。
+        </p>
+      </section>
+      <footer>
+        适用于两台设备记录同一声源的短片段。连续录音作为参考，未知片段留空。导出文件不会覆盖原始文件。
+      </footer>
+    </main>
+    <dialog id="info">
+      <div class="row">
+        <h2>怎样检查中断和漂移？</h2>
+        <span class="space"></span><button id="close">关闭</button>
+      </div>
+      <p>
+        先用示例切换「原始」和「已对齐」。点击波形定位，播放时左耳听 A，右耳听
+        B。粉色斜线表示在参考时间线上缺少可靠的 B 轨映射。点击下方缺口可提前半秒试听。
+      </p>
+      <p>
+        导入同一场活动的两份录音。A 应当连续，B 可中途暂停。支持浏览器可解码的 3–180 秒音频，每个文件不超过
+        64 MiB。双声道输入会先平均成单声道。选择能覆盖初始时差和累计缺口的搜索范围。
+      </p>
+      <p>
+        下图横轴是 B 中的时间，纵轴是 A 与 B 的偏移秒数。每个点对应 400
+        毫秒匹配窗。线段倾斜代表估计的时钟漂移。发生突跳时会尝试用 10
+        毫秒小窗定位断点。证据少于四个可靠锚点的分段不导出声音。
+      </p>
+      <p>
+        未覆盖区间也可能由噪声、不同声源或弱证据造成。重叠、反复乐句、强回声都可能产生误判。导出前请监听。对齐会线性重采样，不还原缺失内容，也不保证相位一致。JSON
+        只含时间、参数及匹配证据，不包含录音和文件名。
+      </p>
+    </dialog>
+    <script id="engine">
+      /* core.js */
+    </script>
+    <script>
+      /* app.js */
+    </script>
+  </body>
+</html>
